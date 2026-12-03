@@ -8,7 +8,12 @@ from app.models.user import User
 def test_health_check(client: TestClient) -> None:
     response = client.get("/health")
     assert response.status_code == 200
-    assert response.json() == {"status": "ok"}
+    assert response.json() == {
+        "success": True,
+        "status_code": 200,
+        "status": "ok",
+        "message": "Service is healthy.",
+    }
 
 
 def test_register_success(client: TestClient) -> None:
@@ -22,6 +27,8 @@ def test_register_success(client: TestClient) -> None:
     )
     assert response.status_code == 201
     data = response.json()
+    assert data["status_code"] == 201
+    assert data["message"] == "User registered successfully."
     assert data["email"] == "alice@example.com"
     assert data["full_name"] == "Alice Smith"
     assert data["role"] == "customer"
@@ -44,6 +51,9 @@ def test_register_duplicate_email(client: TestClient) -> None:
         json={**payload, "email": "BOB@example.com"},
     )
     assert second.status_code == 409
+    assert second.json()["success"] is False
+    assert second.json()["status_code"] == 409
+    assert second.json()["message"] == second.json()["detail"]
 
 
 def test_login_and_me(client: TestClient) -> None:
@@ -220,4 +230,138 @@ def test_inactive_user_blocked(client: TestClient, db_session: Session) -> None:
         json={"refresh_token": refresh_tok},
     )
     assert refresh_resp.status_code == 403
+    assert refresh_resp.json()["status_code"] == 403
+
+
+def test_validation_and_not_found_include_status_code(client: TestClient) -> None:
+    bad_payload = client.post(
+        "/api/v1/auth/register",
+        json={"email": "not-an-email", "full_name": "A", "password": "123"},
+    )
+    assert bad_payload.status_code == 422
+    assert bad_payload.json()["success"] is False
+    assert bad_payload.json()["status_code"] == 422
+    assert bad_payload.json()["message"] == "Validation error."
+
+    not_found = client.get("/api/v1/nonexistent-route")
+    assert not_found.status_code == 404
+    assert not_found.json()["success"] is False
+    assert not_found.json()["status_code"] == 404
+
+
+def test_every_endpoint_includes_matching_status_code(client: TestClient) -> None:
+    email = "every@example.com"
+    password = "StartPassword123"
+
+    r_health = client.get("/health")
+    assert r_health.json()["success"] is True
+    assert r_health.json()["status_code"] == r_health.status_code == 200
+
+    r_reg = client.post(
+        "/api/v1/auth/register",
+        json={"email": email, "full_name": "Every User", "password": password},
+    )
+    assert r_reg.json()["success"] is True
+    assert r_reg.json()["status_code"] == r_reg.status_code == 201
+
+    r_login = client.post(
+        "/api/v1/auth/login",
+        json={"email": email, "password": password},
+    )
+    assert r_login.json()["success"] is True
+    assert r_login.json()["status_code"] == r_login.status_code == 200
+    tokens = r_login.json()
+    headers = {"Authorization": f"Bearer {tokens['access_token']}"}
+
+    r_token = client.post(
+        "/api/v1/auth/token",
+        data={"username": email, "password": password},
+    )
+    assert r_token.json()["success"] is True
+    assert r_token.json()["status_code"] == r_token.status_code == 200
+
+    r_refresh = client.post(
+        "/api/v1/auth/refresh",
+        json={"refresh_token": tokens["refresh_token"]},
+    )
+    assert r_refresh.json()["success"] is True
+    assert r_refresh.json()["status_code"] == r_refresh.status_code == 200
+
+    r_me = client.get("/api/v1/auth/me", headers=headers)
+    assert r_me.json()["success"] is True
+    assert r_me.json()["status_code"] == r_me.status_code == 200
+
+    r_patch = client.patch(
+        "/api/v1/auth/me",
+        headers=headers,
+        json={"full_name": "Every Updated"},
+    )
+    assert r_patch.json()["success"] is True
+    assert r_patch.json()["status_code"] == r_patch.status_code == 200
+
+    r_send_otp = client.post(
+        "/api/v1/auth/send-otp",
+        json={"email": email, "purpose": "account_verification"},
+    )
+    assert r_send_otp.json()["success"] is True
+    assert r_send_otp.json()["status_code"] == r_send_otp.status_code == 200
+
+    r_verify_acc = client.post(
+        "/api/v1/auth/verify-otp",
+        json={
+            "email": email,
+            "otp": r_send_otp.json()["debug_otp"],
+            "purpose": "account_verification",
+        },
+    )
+    assert r_verify_acc.json()["success"] is True
+    assert r_verify_acc.json()["status_code"] == r_verify_acc.status_code == 200
+
+    r_enable_2fa = client.post("/api/v1/auth/2fa/enable", headers=headers)
+    assert r_enable_2fa.json()["success"] is True
+    assert r_enable_2fa.json()["status_code"] == r_enable_2fa.status_code == 200
+
+    r_disable_2fa = client.post(
+        "/api/v1/auth/2fa/disable",
+        headers=headers,
+        json={"password": password},
+    )
+    assert r_disable_2fa.json()["success"] is True
+    assert r_disable_2fa.json()["status_code"] == r_disable_2fa.status_code == 200
+
+    r_change_pw = client.post(
+        "/api/v1/auth/change-password",
+        headers=headers,
+        json={"current_password": password, "new_password": "ChangedPass456"},
+    )
+    assert r_change_pw.json()["success"] is True
+    assert r_change_pw.json()["status_code"] == r_change_pw.status_code == 200
+
+    r_forgot = client.post(
+        "/api/v1/auth/forgot-password",
+        json={"email": email},
+    )
+    assert r_forgot.json()["success"] is True
+    assert r_forgot.json()["status_code"] == r_forgot.status_code == 200
+
+    r_verify_reset = client.post(
+        "/api/v1/auth/verify-otp",
+        json={
+            "email": email,
+            "otp": r_forgot.json()["debug_otp"],
+            "purpose": "password_reset",
+        },
+    )
+    assert r_verify_reset.json()["success"] is True
+    assert r_verify_reset.json()["status_code"] == r_verify_reset.status_code == 200
+
+    r_reset = client.post(
+        "/api/v1/auth/reset-password",
+        json={
+            "reset_token": r_verify_reset.json()["reset_token"],
+            "new_password": "FinalPassword789",
+        },
+    )
+    assert r_reset.json()["success"] is True
+    assert r_reset.json()["status_code"] == r_reset.status_code == 200
 

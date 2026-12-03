@@ -1,3 +1,4 @@
+import secrets
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
@@ -63,6 +64,43 @@ def create_refresh_token(
         token_type="refresh",
         expires_delta=delta,
     )
+
+
+def create_two_factor_token(
+    subject: str | int,
+    expires_delta: timedelta | None = None,
+) -> str:
+    """Create a short-lived signed JWT token representing pending 2FA verification."""
+    delta = expires_delta or timedelta(
+        minutes=settings.TWO_FACTOR_TOKEN_EXPIRE_MINUTES
+    )
+    return _create_token(
+        subject=subject,
+        token_type="2fa_pending",
+        expires_delta=delta,
+    )
+
+
+def create_password_reset_token(
+    subject: str | int,
+    password_fingerprint: str,
+    expires_delta: timedelta | None = None,
+) -> str:
+    """Create a short-lived signed JWT token scoped to resetting a user's password."""
+    delta = expires_delta or timedelta(
+        minutes=settings.PASSWORD_RESET_TOKEN_EXPIRE_MINUTES
+    )
+    return _create_token(
+        subject=subject,
+        token_type="password_reset",
+        expires_delta=delta,
+        extra_claims={"pwh": password_fingerprint},
+    )
+
+
+def generate_numeric_otp(length: int = settings.OTP_LENGTH) -> str:
+    """Generate a cryptographically secure zero-padded numeric OTP code."""
+    return "".join(str(secrets.randbelow(10)) for _ in range(length))
 
 
 def decode_token(token: str) -> dict[str, Any]:

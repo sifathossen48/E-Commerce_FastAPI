@@ -27,9 +27,14 @@ class UserUpdate(BaseModel):
 class UserResponse(UserBase):
     """Schema returned for user data."""
 
+    success: bool = True
+    status_code: int = 200
+    message: str = "Success."
     id: int
     role: UserRole
     is_active: bool
+    is_verified: bool
+    two_factor_enabled: bool
     created_at: datetime
     updated_at: datetime
 

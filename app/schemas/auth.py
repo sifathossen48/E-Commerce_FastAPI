@@ -11,9 +11,26 @@ class LoginRequest(BaseModel):
 class TokenResponse(BaseModel):
     """JWT access and refresh token response."""
 
+    success: bool = True
+    status_code: int = 200
+    message: str = "Authentication successful."
     access_token: str
     refresh_token: str
     token_type: str = "bearer"
+
+
+class LoginResponse(BaseModel):
+    """Login response supporting both direct JWT tokens and 2FA challenge."""
+
+    success: bool = True
+    status_code: int = 200
+    message: str | None = None
+    access_token: str | None = None
+    refresh_token: str | None = None
+    token_type: str = "bearer"
+    requires_2fa: bool = False
+    two_factor_token: str | None = None
+    debug_otp: str | None = None
 
 
 class RefreshTokenRequest(BaseModel):
@@ -32,5 +49,7 @@ class ChangePasswordRequest(BaseModel):
 class MessageResponse(BaseModel):
     """Generic message response."""
 
+    success: bool = True
+    status_code: int = 200
     message: str
 

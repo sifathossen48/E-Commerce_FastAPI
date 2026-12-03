@@ -58,6 +58,18 @@ def get_current_active_user(
     return current_user
 
 
+def require_verified_user(
+    current_user: Annotated[User, Depends(get_current_active_user)],
+) -> User:
+    """Restrict access to users whose account has been OTP-verified."""
+    if not current_user.is_verified:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Account verification required.",
+        )
+    return current_user
+
+
 def require_admin(
     current_user: Annotated[User, Depends(get_current_active_user)],
 ) -> User:

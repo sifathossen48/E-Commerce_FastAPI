@@ -10,12 +10,26 @@ from app.models.user import User
 from app.schemas.auth import (
     ChangePasswordRequest,
     LoginRequest,
+    LoginResponse,
     MessageResponse,
     RefreshTokenRequest,
     TokenResponse,
 )
+from app.schemas.otp import (
+    ForgotPasswordRequest,
+    ForgotPasswordResponse,
+    ResetPasswordRequest,
+    SendOTPRequest,
+    SendOTPResponse,
+    TwoFactorDisableRequest,
+    TwoFactorStatusResponse,
+    VerifyOTPRequest,
+    VerifyOTPResponse,
+)
 from app.schemas.user import UserCreate, UserResponse, UserUpdate
 from app.services.auth_service import AuthService
+from app.services.password_reset_service import PasswordResetService
+from app.services.verification_service import VerificationService
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
@@ -29,21 +43,27 @@ router = APIRouter(prefix="/auth", tags=["Authentication"])
 def register(
     payload: UserCreate,
     db: Annotated[Session, Depends(get_db)],
-) -> User:
+) -> UserResponse:
     """Create a new customer user account."""
-    return AuthService.register(db, payload)
+    user = AuthService.register(db, payload)
+    return UserResponse.model_validate(user).model_copy(
+        update={
+            "status_code": status.HTTP_201_CREATED,
+            "message": "User registered successfully.",
+        }
+    )
 
 
 @router.post(
     "/login",
-    response_model=TokenResponse,
+    response_model=LoginResponse,
     summary="Authenticate with email and password (JSON)",
 )
 def login(
     payload: LoginRequest,
     db: Annotated[Session, Depends(get_db)],
-) -> TokenResponse:
-    """Authenticate using JSON email and password and return JWT tokens."""
+) -> LoginResponse:
+    """Authenticate using JSON email and password; returns tokens or 2FA challenge."""
     return AuthService.login(db, payload.email, payload.password)
 
 
@@ -57,7 +77,7 @@ def login_for_access_token(
     db: Annotated[Session, Depends(get_db)],
 ) -> TokenResponse:
     """Authenticate using OAuth2 form data (username=email, password)."""
-    return AuthService.login(db, form_data.username, form_data.password)
+    return AuthService.login_oauth_form(db, form_data.username, form_data.password)
 
 
 @router.post(
@@ -80,9 +100,14 @@ def refresh_token(
 )
 def read_current_user(
     current_user: Annotated[User, Depends(get_current_active_user)],
-) -> User:
+) -> UserResponse:
     """Return the authenticated user's profile."""
-    return current_user
+    return UserResponse.model_validate(current_user).model_copy(
+        update={
+            "status_code": status.HTTP_200_OK,
+            "message": "User profile retrieved successfully.",
+        }
+    )
 
 
 @router.patch(
@@ -94,9 +119,15 @@ def update_current_user(
     payload: UserUpdate,
     current_user: Annotated[User, Depends(get_current_active_user)],
     db: Annotated[Session, Depends(get_db)],
-) -> User:
+) -> UserResponse:
     """Update the authenticated user's profile fields."""
-    return AuthService.update_me(db, current_user, payload)
+    updated = AuthService.update_me(db, current_user, payload)
+    return UserResponse.model_validate(updated).model_copy(
+        update={
+            "status_code": status.HTTP_200_OK,
+            "message": "User profile updated successfully.",
+        }
+    )
 
 
 @router.post(
@@ -112,4 +143,83 @@ def change_password(
     """Change the authenticated user's password after verifying the current one."""
     AuthService.change_password(db, current_user, payload)
     return MessageResponse(message="Password updated successfully.")
+
+
+@router.post(
+    "/forgot-password",
+    response_model=ForgotPasswordResponse,
+    summary="Request a password-reset OTP via email",
+)
+def forgot_password(
+    payload: ForgotPasswordRequest,
+    db: Annotated[Session, Depends(get_db)],
+) -> ForgotPasswordResponse:
+    """Generate and send a one-time password for password recovery."""
+    return PasswordResetService.forgot_password(db, payload)
+
+
+@router.post(
+    "/reset-password",
+    response_model=MessageResponse,
+    summary="Reset password using a verified reset token",
+)
+def reset_password(
+    payload: ResetPasswordRequest,
+    db: Annotated[Session, Depends(get_db)],
+) -> MessageResponse:
+    """Complete password recovery by setting a new password."""
+    return PasswordResetService.reset_password(db, payload)
+
+
+@router.post(
+    "/send-otp",
+    response_model=SendOTPResponse,
+    summary="Send OTP for account, two-factor, or password-reset verification",
+)
+def send_otp(
+    payload: SendOTPRequest,
+    db: Annotated[Session, Depends(get_db)],
+) -> SendOTPResponse:
+    """Generate and send an OTP for one of: account_verification, two_factor, password_reset."""
+    return VerificationService.send_otp(db, payload)
+
+
+@router.post(
+    "/verify-otp",
+    response_model=VerifyOTPResponse,
+    summary="Verify OTP for account, two-factor, or password-reset verification",
+)
+def verify_otp(
+    payload: VerifyOTPRequest,
+    db: Annotated[Session, Depends(get_db)],
+) -> VerifyOTPResponse:
+    """Verify an OTP according to its purpose."""
+    return VerificationService.verify_otp(db, payload)
+
+
+@router.post(
+    "/2fa/enable",
+    response_model=TwoFactorStatusResponse,
+    summary="Enable two-factor authentication for the current user",
+)
+def enable_two_factor(
+    current_user: Annotated[User, Depends(get_current_active_user)],
+    db: Annotated[Session, Depends(get_db)],
+) -> TwoFactorStatusResponse:
+    """Enable email OTP two-factor authentication on login."""
+    return AuthService.enable_two_factor(db, current_user)
+
+
+@router.post(
+    "/2fa/disable",
+    response_model=TwoFactorStatusResponse,
+    summary="Disable two-factor authentication for the current user",
+)
+def disable_two_factor(
+    payload: TwoFactorDisableRequest,
+    current_user: Annotated[User, Depends(get_current_active_user)],
+    db: Annotated[Session, Depends(get_db)],
+) -> TwoFactorStatusResponse:
+    """Disable two-factor authentication after confirming current password."""
+    return AuthService.disable_two_factor(db, current_user, payload)
 

@@ -71,6 +71,12 @@ Interactive Swagger docs will be available at `http://127.0.0.1:8000/docs`.
 - `GET /api/v1/auth/me` — Get current authenticated user profile
 - `PATCH /api/v1/auth/me` — Update current authenticated user profile
 - `POST /api/v1/auth/change-password` — Change current user password
+- `POST /api/v1/auth/send-otp` — Send OTP for `account_verification`, `two_factor`, or `password_reset`
+- `POST /api/v1/auth/verify-otp` — Verify OTP for `account_verification`, `two_factor`, or `password_reset`
+- `POST /api/v1/auth/2fa/enable` — Enable two-factor authentication
+- `POST /api/v1/auth/2fa/disable` — Disable two-factor authentication
+- `POST /api/v1/auth/forgot-password` — Request a 6-digit password-reset OTP
+- `POST /api/v1/auth/reset-password` — Reset password using `reset_token`
 
 ## Run Tests
 

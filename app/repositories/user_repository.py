@@ -71,3 +71,21 @@ class UserRepository:
         db.refresh(user)
         return user
 
+    @classmethod
+    def mark_verified(cls, db: Session, user: User) -> User:
+        """Mark a user's account as verified."""
+        user.is_verified = True
+        db.add(user)
+        db.commit()
+        db.refresh(user)
+        return user
+
+    @classmethod
+    def set_two_factor(cls, db: Session, user: User, enabled: bool) -> User:
+        """Enable or disable two-factor authentication for a user."""
+        user.two_factor_enabled = enabled
+        db.add(user)
+        db.commit()
+        db.refresh(user)
+        return user
+
