@@ -1,7 +1,10 @@
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
+from app.models.category import Category
+from app.models.order import Order
 from app.models.otp import OTPCode
+from app.models.product import Product
 from app.models.user import User, UserRole
 from app.repositories.user_repository import UserRepository
 
@@ -11,7 +14,7 @@ class AdminRepository:
 
     @classmethod
     def get_stats(cls, db: Session) -> dict[str, int]:
-        """Compute summary counts for users and OTP records."""
+        """Compute summary counts for users, OTPs, products, and orders."""
         total_users = db.scalar(select(func.count(User.id))) or 0
         active_users = (
             db.scalar(select(func.count(User.id)).where(User.is_active.is_(True))) or 0
@@ -27,12 +30,18 @@ class AdminRepository:
             or 0
         )
         total_otps = db.scalar(select(func.count(OTPCode.id))) or 0
+        total_categories = db.scalar(select(func.count(Category.id))) or 0
+        total_products = db.scalar(select(func.count(Product.id))) or 0
+        total_orders = db.scalar(select(func.count(Order.id))) or 0
         return {
             "total_users": total_users,
             "active_users": active_users,
             "verified_users": verified_users,
             "admin_users": admin_users,
             "total_otps": total_otps,
+            "total_categories": total_categories,
+            "total_products": total_products,
+            "total_orders": total_orders,
         }
 
     @classmethod

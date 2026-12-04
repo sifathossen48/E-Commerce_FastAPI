@@ -21,18 +21,18 @@ ADMIN_PANEL_HTML = """<!DOCTYPE html>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
     body { background: var(--bg); color: var(--text); min-height: 100vh; }
     .hidden { display: none !important; }
-    .container { max-width: 1200px; margin: 0 auto; padding: 24px; }
+    .container { max-width: 1240px; margin: 0 auto; padding: 24px; }
     .card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 24px; }
     .login-wrap { max-width: 420px; margin: 80px auto; }
     h1 { font-size: 22px; font-weight: 700; margin-bottom: 6px; }
     h2 { font-size: 18px; font-weight: 600; margin-bottom: 14px; }
     p.sub { color: var(--muted); font-size: 14px; margin-bottom: 20px; }
-    label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; margin-top: 14px; }
-    input, select {
+    label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; margin-top: 12px; }
+    input, select, textarea {
       width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border);
       background: var(--panel-2); color: var(--text); font-size: 14px; outline: none;
     }
-    input:focus, select:focus { border-color: var(--accent); }
+    input:focus, select:focus, textarea:focus { border-color: var(--accent); }
     button {
       cursor: pointer; border: none; border-radius: 8px; padding: 10px 16px;
       font-size: 14px; font-weight: 600; color: #fff; background: var(--accent);
@@ -56,22 +56,23 @@ ADMIN_PANEL_HTML = """<!DOCTYPE html>
     }
     .link-btn:hover { color: var(--text); border-color: var(--muted); }
     .stats-grid {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
       gap: 14px; margin-bottom: 24px;
     }
     .stat-card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
     .stat-label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
     .stat-value { font-size: 28px; font-weight: 700; margin-top: 6px; }
-    .tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
     .tab-btn { background: var(--panel); border: 1px solid var(--border); color: var(--muted); }
     .tab-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
     .toolbar { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; align-items: center; }
-    .toolbar input { max-width: 280px; }
+    .toolbar input { max-width: 210px; }
     .toolbar select { max-width: 160px; }
     .table-wrap { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; font-size: 13px; }
     th, td { text-align: left; padding: 11px 10px; border-bottom: 1px solid var(--border); white-space: nowrap; }
     th { color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; }
+    .thumb { width: 40px; height: 40px; object-fit: cover; border-radius: 6px; border: 1px solid var(--border); background: var(--panel-2); }
     .badge {
       display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 600;
     }
@@ -91,7 +92,7 @@ ADMIN_PANEL_HTML = """<!DOCTYPE html>
       position: fixed; inset: 0; background: rgba(2, 6, 23, 0.75);
       display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 50;
     }
-    .modal { width: 100%; max-width: 440px; }
+    .modal { width: 100%; max-width: 460px; max-height: 90vh; overflow-y: auto; }
   </style>
 </head>
 <body>
@@ -101,7 +102,7 @@ ADMIN_PANEL_HTML = """<!DOCTYPE html>
     <!-- Login View -->
     <div id="login-view" class="card login-wrap">
       <h1>E-Commerce Admin Panel</h1>
-      <p class="sub">Sign in with an administrator account to manage users and security logs.</p>
+      <p class="sub">Sign in with an administrator account to manage products, orders, users, and security logs.</p>
 
       <form id="login-form">
         <label for="login-email">Admin Email</label>
@@ -134,20 +135,101 @@ ADMIN_PANEL_HTML = """<!DOCTYPE html>
       </div>
 
       <div class="stats-grid">
+        <div class="stat-card"><div class="stat-label">Categories</div><div id="stat-total-categories" class="stat-value">0</div></div>
+        <div class="stat-card"><div class="stat-label">Total Products</div><div id="stat-total-products" class="stat-value">0</div></div>
+        <div class="stat-card"><div class="stat-label">Total Orders</div><div id="stat-total-orders" class="stat-value">0</div></div>
         <div class="stat-card"><div class="stat-label">Total Users</div><div id="stat-total-users" class="stat-value">0</div></div>
-        <div class="stat-card"><div class="stat-label">Active Users</div><div id="stat-active-users" class="stat-value">0</div></div>
         <div class="stat-card"><div class="stat-label">Verified Users</div><div id="stat-verified-users" class="stat-value">0</div></div>
         <div class="stat-card"><div class="stat-label">Admins</div><div id="stat-admin-users" class="stat-value">0</div></div>
         <div class="stat-card"><div class="stat-label">OTP Logs</div><div id="stat-total-otps" class="stat-value">0</div></div>
       </div>
 
       <div class="tabs">
-        <button id="tab-users" class="tab-btn active">Users Management</button>
-        <button id="tab-otps" class="tab-btn">OTP Security Logs</button>
+        <button id="tab-categories" class="tab-btn">Categories</button>
+        <button id="tab-products" class="tab-btn active">Products</button>
+        <button id="tab-orders" class="tab-btn">Orders</button>
+        <button id="tab-users" class="tab-btn">Users</button>
+        <button id="tab-otps" class="tab-btn">OTP Logs</button>
+      </div>
+
+      <!-- Categories Panel -->
+      <div id="categories-panel" class="card hidden">
+        <div class="toolbar">
+          <input id="category-search" type="text" placeholder="Search category..." />
+          <button id="filter-categories-btn" class="secondary">Filter</button>
+          <button id="open-category-modal-btn" style="margin-left: auto;">+ Create Category</button>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Name</th>
+                <th>Slug</th>
+                <th>Products</th>
+                <th>Active</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="categories-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Products Panel -->
+      <div id="products-panel" class="card">
+        <div class="toolbar">
+          <input id="product-search" type="text" placeholder="Search name or category..." />
+          <input id="product-category-filter" type="text" placeholder="Category (e.g. Electronics)" />
+          <input id="product-min-price" type="number" step="0.01" min="0" placeholder="Min price" style="max-width: 120px;" />
+          <input id="product-max-price" type="number" step="0.01" min="0" placeholder="Max price" style="max-width: 120px;" />
+          <button id="filter-products-btn" class="secondary">Filter</button>
+          <button id="open-product-modal-btn" style="margin-left: auto;">+ Create Product</button>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Image</th>
+                <th>ID</th>
+                <th>Name</th>
+                <th>Category</th>
+                <th>Price</th>
+                <th>Stock</th>
+                <th>Active</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="products-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Orders Panel -->
+      <div id="orders-panel" class="card hidden">
+        <h2>Customer Orders</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>User ID</th>
+                <th>Items</th>
+                <th>Total</th>
+                <th>Status</th>
+                <th>Shipping Address</th>
+                <th>Created At</th>
+              </tr>
+            </thead>
+            <tbody id="orders-tbody"></tbody>
+          </table>
+        </div>
       </div>
 
       <!-- Users Panel -->
-      <div id="users-panel" class="card">
+      <div id="users-panel" class="card hidden">
         <div class="toolbar">
           <input id="user-search" type="text" placeholder="Search email or name..." />
           <select id="role-filter">
@@ -201,6 +283,54 @@ ADMIN_PANEL_HTML = """<!DOCTYPE html>
     </div>
   </div>
 
+  <!-- Create Product Modal -->
+  <div id="product-modal" class="modal-backdrop hidden">
+    <div class="card modal">
+      <h2>Create New Product</h2>
+      <form id="create-product-form">
+        <label for="prod-name">Product Name</label>
+        <input id="prod-name" type="text" required minlength="2" placeholder="Wireless Headphones" />
+        <label for="prod-category-id">Select Category (or enter new name below)</label>
+        <select id="prod-category-id">
+          <option value="">-- Choose existing category --</option>
+        </select>
+        <label for="prod-category">Or Category Name</label>
+        <input id="prod-category" type="text" placeholder="Electronics" />
+        <label for="prod-price">Price</label>
+        <input id="prod-price" type="number" step="0.01" min="0.01" required placeholder="99.99" />
+        <label for="prod-stock">Stock</label>
+        <input id="prod-stock" type="number" min="0" value="100" required />
+        <label for="prod-image">Image URL (or upload file below)</label>
+        <input id="prod-image" type="text" placeholder="https://example.com/headphones.jpg" />
+        <label for="prod-image-file">Upload Image File (optional)</label>
+        <input id="prod-image-file" type="file" accept="image/*" />
+        <label for="prod-desc">Description</label>
+        <textarea id="prod-desc" rows="2" placeholder="Optional product description"></textarea>
+        <div style="display: flex; gap: 10px; margin-top: 18px;">
+          <button type="submit" style="flex: 1;">Create Product</button>
+          <button type="button" id="close-product-modal-btn" class="secondary" style="flex: 1;">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Create Category Modal -->
+  <div id="category-modal" class="modal-backdrop hidden">
+    <div class="card modal">
+      <h2>Create New Category</h2>
+      <form id="create-category-form">
+        <label for="cat-name">Category Name</label>
+        <input id="cat-name" type="text" required minlength="2" placeholder="Electronics" />
+        <label for="cat-desc">Description</label>
+        <textarea id="cat-desc" rows="2" placeholder="Optional category description"></textarea>
+        <div style="display: flex; gap: 10px; margin-top: 18px;">
+          <button type="submit" style="flex: 1;">Create Category</button>
+          <button type="button" id="close-category-modal-btn" class="secondary" style="flex: 1;">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Create User Modal -->
   <div id="create-modal" class="modal-backdrop hidden">
     <div class="card modal">
@@ -248,7 +378,10 @@ ADMIN_PANEL_HTML = """<!DOCTYPE html>
     }
 
     async function apiFetch(path, options = {}) {
-      const headers = { "Content-Type": "application/json", ...(options.headers || {}) };
+      const isFormData = options.body instanceof FormData;
+      const headers = isFormData
+        ? { ...(options.headers || {}) }
+        : { "Content-Type": "application/json", ...(options.headers || {}) };
       const token = getToken();
       if (token) headers["Authorization"] = "Bearer " + token;
       const res = await fetch(path, { ...options, headers });
@@ -343,16 +476,117 @@ ADMIN_PANEL_HTML = """<!DOCTYPE html>
     });
 
     async function refreshDashboard() {
-      await Promise.all([loadStats(), loadUsers(), loadOtps()]);
+      await Promise.all([loadStats(), loadCategories(), loadProducts(), loadOrders(), loadUsers(), loadOtps()]);
     }
 
     async function loadStats() {
       const s = await apiFetch("/api/v1/admin/stats");
+      document.getElementById("stat-total-categories").textContent = s.total_categories;
+      document.getElementById("stat-total-products").textContent = s.total_products;
+      document.getElementById("stat-total-orders").textContent = s.total_orders;
       document.getElementById("stat-total-users").textContent = s.total_users;
-      document.getElementById("stat-active-users").textContent = s.active_users;
       document.getElementById("stat-verified-users").textContent = s.verified_users;
       document.getElementById("stat-admin-users").textContent = s.admin_users;
       document.getElementById("stat-total-otps").textContent = s.total_otps;
+    }
+
+    async function loadCategories() {
+      const search = document.getElementById("category-search").value.trim();
+      const params = new URLSearchParams({ include_inactive: "true" });
+      if (search) params.set("search", search);
+      const data = await apiFetch("/api/v1/categories?" + params.toString());
+
+      const tbody = document.getElementById("categories-tbody");
+      tbody.innerHTML = "";
+
+      const select = document.getElementById("prod-category-id");
+      select.innerHTML = '<option value="">-- Choose existing category --</option>';
+
+      for (const c of data.categories) {
+        if (c.is_active) {
+          const opt = document.createElement("option");
+          opt.value = c.id;
+          opt.textContent = c.name;
+          select.appendChild(opt);
+        }
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${c.id}</td>
+          <td>${c.name}</td>
+          <td><code>${c.slug}</code></td>
+          <td>${c.product_count}</td>
+          <td><span class="badge ${c.is_active ? "badge-ok" : "badge-err"}">${c.is_active ? "Active" : "Inactive"}</span></td>
+          <td class="actions">
+            <button class="sm secondary" onclick="toggleCategoryActive(${c.id}, ${!c.is_active})">${c.is_active ? "Disable" : "Enable"}</button>
+            <button class="sm danger" onclick="removeCategory(${c.id})">Delete</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      }
+    }
+
+    async function loadProducts() {
+      const search = document.getElementById("product-search").value.trim();
+      const category = document.getElementById("product-category-filter").value.trim();
+      const minPrice = document.getElementById("product-min-price").value;
+      const maxPrice = document.getElementById("product-max-price").value;
+      const params = new URLSearchParams({ include_inactive: "true" });
+      if (search) params.set("search", search);
+      if (category) params.set("category", category);
+      if (minPrice) params.set("min_price", minPrice);
+      if (maxPrice) params.set("max_price", maxPrice);
+
+      const data = await apiFetch("/api/v1/products?" + params.toString());
+      const tbody = document.getElementById("products-tbody");
+      tbody.innerHTML = "";
+      for (const p of data.products) {
+        const tr = document.createElement("tr");
+        const imgHtml = p.image
+          ? `<img class="thumb" src="${p.image}" alt="${p.name}" />`
+          : `<span class="badge badge-customer">No Image</span>`;
+        tr.innerHTML = `
+          <td>${imgHtml}</td>
+          <td>${p.id}</td>
+          <td>${p.name}</td>
+          <td><span class="badge badge-admin">${p.category}</span></td>
+          <td>$${Number(p.price).toFixed(2)}</td>
+          <td>${p.stock}</td>
+          <td><span class="badge ${p.is_active ? "badge-ok" : "badge-err"}">${p.is_active ? "Active" : "Inactive"}</span></td>
+          <td class="actions">
+            <button class="sm secondary" onclick="toggleProductActive(${p.id}, ${!p.is_active})">${p.is_active ? "Disable" : "Enable"}</button>
+            <button class="sm danger" onclick="removeProduct(${p.id})">Delete</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      }
+    }
+
+    async function loadOrders() {
+      const data = await apiFetch("/api/v1/orders/admin/all");
+      const tbody = document.getElementById("orders-tbody");
+      tbody.innerHTML = "";
+      for (const o of data.orders) {
+        const itemsText = o.items.map((i) => `${i.product_name} x${i.quantity}`).join(", ");
+        const statuses = ["pending", "confirmed", "shipped", "delivered", "cancelled"];
+        const optionsHtml = statuses
+          .map((st) => `<option value="${st}" ${st === o.status ? "selected" : ""}>${st}</option>`)
+          .join("");
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>#${o.id}</td>
+          <td>${o.user_id}</td>
+          <td>${itemsText}</td>
+          <td>$${Number(o.total_amount).toFixed(2)}</td>
+          <td>
+            <select onchange="changeOrderStatus(${o.id}, this.value)" style="width: auto; padding: 5px 8px;">
+              ${optionsHtml}
+            </select>
+          </td>
+          <td>${o.shipping_address || "-"}</td>
+          <td>${new Date(o.created_at).toLocaleString()}</td>
+        `;
+        tbody.appendChild(tr);
+      }
     }
 
     async function loadUsers() {
@@ -405,6 +639,67 @@ ADMIN_PANEL_HTML = """<!DOCTYPE html>
       }
     }
 
+    window.toggleCategoryActive = async (id, is_active) => {
+      try {
+        const res = await apiFetch(`/api/v1/categories/${id}`, {
+          method: "PATCH",
+          body: JSON.stringify({ is_active }),
+        });
+        showToast(res.message, true);
+        await refreshDashboard();
+      } catch (err) {
+        showToast(err.message, false);
+      }
+    };
+
+    window.removeCategory = async (id) => {
+      if (!confirm(`Delete category #${id}?`)) return;
+      try {
+        const res = await apiFetch(`/api/v1/categories/${id}`, { method: "DELETE" });
+        showToast(res.message, true);
+        await refreshDashboard();
+      } catch (err) {
+        showToast(err.message, false);
+      }
+    };
+
+    window.toggleProductActive = async (id, is_active) => {
+      try {
+        const res = await apiFetch(`/api/v1/products/${id}`, {
+          method: "PATCH",
+          body: JSON.stringify({ is_active }),
+        });
+        showToast(res.message, true);
+        await refreshDashboard();
+      } catch (err) {
+        showToast(err.message, false);
+      }
+    };
+
+    window.removeProduct = async (id) => {
+      if (!confirm(`Delete product #${id}?`)) return;
+      try {
+        const res = await apiFetch(`/api/v1/products/${id}`, { method: "DELETE" });
+        showToast(res.message, true);
+        await refreshDashboard();
+      } catch (err) {
+        showToast(err.message, false);
+      }
+    };
+
+    window.changeOrderStatus = async (id, status) => {
+      try {
+        const res = await apiFetch(`/api/v1/orders/admin/${id}/status`, {
+          method: "PATCH",
+          body: JSON.stringify({ status }),
+        });
+        showToast(res.message, true);
+        await refreshDashboard();
+      } catch (err) {
+        showToast(err.message, false);
+      }
+    };
+
     window.patchUser = async (id, payload) => {
       try {
         const res = await apiFetch(`/api/v1/admin/users/${id}`, {
@@ -430,20 +725,90 @@ ADMIN_PANEL_HTML = """<!DOCTYPE html>
     };
 
     document.getElementById("refresh-btn").addEventListener("click", () => refreshDashboard().catch((e) => showToast(e.message, false)));
+    document.getElementById("filter-categories-btn").addEventListener("click", () => loadCategories().catch((e) => showToast(e.message, false)));
+    document.getElementById("filter-products-btn").addEventListener("click", () => loadProducts().catch((e) => showToast(e.message, false)));
     document.getElementById("search-btn").addEventListener("click", () => loadUsers().catch((e) => showToast(e.message, false)));
 
-    document.getElementById("tab-users").addEventListener("click", () => {
-      document.getElementById("tab-users").classList.add("active");
-      document.getElementById("tab-otps").classList.remove("active");
-      document.getElementById("users-panel").classList.remove("hidden");
-      document.getElementById("otps-panel").classList.add("hidden");
+    const tabMap = {
+      "tab-categories": "categories-panel",
+      "tab-products": "products-panel",
+      "tab-orders": "orders-panel",
+      "tab-users": "users-panel",
+      "tab-otps": "otps-panel",
+    };
+    for (const [tabId, panelId] of Object.entries(tabMap)) {
+      document.getElementById(tabId).addEventListener("click", () => {
+        for (const [t, p] of Object.entries(tabMap)) {
+          document.getElementById(t).classList.toggle("active", t === tabId);
+          document.getElementById(p).classList.toggle("hidden", p !== panelId);
+        }
+      });
+    }
+
+    const productModal = document.getElementById("product-modal");
+    document.getElementById("open-product-modal-btn").addEventListener("click", () => productModal.classList.remove("hidden"));
+    document.getElementById("close-product-modal-btn").addEventListener("click", () => productModal.classList.add("hidden"));
+
+    document.getElementById("create-product-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        let imageUrl = document.getElementById("prod-image").value.trim() || null;
+        const fileInput = document.getElementById("prod-image-file");
+        if (fileInput.files && fileInput.files[0]) {
+          const fd = new FormData();
+          fd.append("file", fileInput.files[0]);
+          const uploadRes = await apiFetch("/api/v1/products/upload-image", {
+            method: "POST",
+            body: fd,
+          });
+          imageUrl = uploadRes.image_url;
+        }
+        const catIdVal = document.getElementById("prod-category-id").value;
+        const catNameVal = document.getElementById("prod-category").value.trim();
+        const productPayload = {
+          name: document.getElementById("prod-name").value.trim(),
+          price: parseFloat(document.getElementById("prod-price").value),
+          stock: parseInt(document.getElementById("prod-stock").value, 10),
+          image: imageUrl,
+          description: document.getElementById("prod-desc").value.trim() || null,
+        };
+        if (catIdVal) productPayload.category_id = parseInt(catIdVal, 10);
+        if (catNameVal) productPayload.category = catNameVal;
+
+        const res = await apiFetch("/api/v1/products", {
+          method: "POST",
+          body: JSON.stringify(productPayload),
+        });
+        productModal.classList.add("hidden");
+        e.target.reset();
+        showToast(res.message, true);
+        await refreshDashboard();
+      } catch (err) {
+        showToast(err.message, false);
+      }
     });
 
-    document.getElementById("tab-otps").addEventListener("click", () => {
-      document.getElementById("tab-otps").classList.add("active");
-      document.getElementById("tab-users").classList.remove("active");
-      document.getElementById("otps-panel").classList.remove("hidden");
-      document.getElementById("users-panel").classList.add("hidden");
+    const categoryModal = document.getElementById("category-modal");
+    document.getElementById("open-category-modal-btn").addEventListener("click", () => categoryModal.classList.remove("hidden"));
+    document.getElementById("close-category-modal-btn").addEventListener("click", () => categoryModal.classList.add("hidden"));
+
+    document.getElementById("create-category-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        const res = await apiFetch("/api/v1/categories", {
+          method: "POST",
+          body: JSON.stringify({
+            name: document.getElementById("cat-name").value.trim(),
+            description: document.getElementById("cat-desc").value.trim() || null,
+          }),
+        });
+        categoryModal.classList.add("hidden");
+        e.target.reset();
+        showToast(res.message, true);
+        await refreshDashboard();
+      } catch (err) {
+        showToast(err.message, false);
+      }
     });
 
     const createModal = document.getElementById("create-modal");

@@ -53,6 +53,9 @@ class AdminStatsResponse(BaseModel):
     verified_users: int
     admin_users: int
     total_otps: int
+    total_categories: int
+    total_products: int
+    total_orders: int
 
 
 class AdminUserListResponse(BaseModel):

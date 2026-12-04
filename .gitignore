@@ -10,9 +10,10 @@ __pycache__/
 *.py[cod]
 *$py.class
 
-# Database files
+# Database & upload files
 *.db
 *.sqlite3
+uploads/
 
 # Testing / IDE
 .pytest_cache/

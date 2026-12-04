@@ -79,9 +79,51 @@ Browser Admin Panel will be available at `http://127.0.0.1:8000/admin` (default 
 - `POST /api/v1/auth/forgot-password` — Request a 6-digit password-reset OTP
 - `POST /api/v1/auth/reset-password` — Reset password using `reset_token`
 
+## Category, Product & Order Endpoints
+
+- `GET /api/v1/categories` — List categories with linked product counts
+- `GET /api/v1/categories/{category_id}` — Get category details
+- `POST /api/v1/categories` — Admin: create a new category
+- `PATCH /api/v1/categories/{category_id}` — Admin: update a category
+- `DELETE /api/v1/categories/{category_id}` — Admin: delete a category
+- `GET /api/v1/products` — List products with `search`, `category_id`, `category`, `min_price`, `max_price`, and `sort_by` filters
+- `GET /api/v1/products/categories` — List distinct product categories
+- `GET /api/v1/products/{product_id}` — Get product details
+- `POST /api/v1/products` — Admin: create a product (`name`, `category`, `price`, `image`, `stock`)
+- `POST /api/v1/products/upload-image` — Admin: upload a product image file
+- `PATCH /api/v1/products/{product_id}` — Admin: update a product
+- `DELETE /api/v1/products/{product_id}` — Admin: delete a product
+- `POST /api/v1/orders/buy` — Authenticated user: buy a single product
+- `POST /api/v1/orders` — Authenticated user: place a multi-item order
+- `GET /api/v1/orders` — Authenticated user: list own orders
+- `GET /api/v1/orders/{order_id}` — View order details
+- `GET /api/v1/orders/admin/all` — Admin: list all orders
+- `PATCH /api/v1/orders/admin/{order_id}/status` — Admin: update order status
+
 ## Run Tests
 
 ```powershell
 .\venv\Scripts\python.exe -m pytest -v
+```
+
+## Run with Docker
+
+Build and start the container (with persistent SQLite storage in a Docker volume):
+
+```powershell
+docker compose up --build -d
+```
+
+Useful Docker commands:
+
+```powershell
+# View logs
+docker compose logs -f api
+
+# Run the database seeder manually inside the container
+docker compose exec api python -m app.core.seed
+
+# Stop containers
+docker compose down
 ```
 

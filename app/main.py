@@ -1,7 +1,9 @@
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI
+from fastapi.staticfiles import StaticFiles
 from sqlalchemy.orm import Session
 
 import app.models  # noqa: F401
@@ -31,6 +33,8 @@ app = FastAPI(
 )
 
 register_exception_handlers(app)
+Path("uploads/products").mkdir(parents=True, exist_ok=True)
+app.mount("/uploads", StaticFiles(directory="uploads"), name="uploads")
 app.include_router(admin_panel_router)
 app.include_router(api_router, prefix="/api/v1")
 

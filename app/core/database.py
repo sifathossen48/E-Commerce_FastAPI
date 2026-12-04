@@ -24,19 +24,26 @@ class Base(DeclarativeBase):
 def ensure_schema_updates(bind: Engine) -> None:
     """Apply additive column migrations for existing SQLite databases."""
     inspector = inspect(bind)
-    if "users" not in inspector.get_table_names():
-        return
-
-    existing_columns = {col["name"] for col in inspector.get_columns("users")}
+    tables = set(inspector.get_table_names())
     statements: list[str] = []
-    if "is_verified" not in existing_columns:
-        statements.append(
-            "ALTER TABLE users ADD COLUMN is_verified BOOLEAN NOT NULL DEFAULT 0"
-        )
-    if "two_factor_enabled" not in existing_columns:
-        statements.append(
-            "ALTER TABLE users ADD COLUMN two_factor_enabled BOOLEAN NOT NULL DEFAULT 0"
-        )
+
+    if "users" in tables:
+        user_columns = {col["name"] for col in inspector.get_columns("users")}
+        if "is_verified" not in user_columns:
+            statements.append(
+                "ALTER TABLE users ADD COLUMN is_verified BOOLEAN NOT NULL DEFAULT 0"
+            )
+        if "two_factor_enabled" not in user_columns:
+            statements.append(
+                "ALTER TABLE users ADD COLUMN two_factor_enabled BOOLEAN NOT NULL DEFAULT 0"
+            )
+
+    if "products" in tables:
+        product_columns = {col["name"] for col in inspector.get_columns("products")}
+        if "category_id" not in product_columns:
+            statements.append(
+                "ALTER TABLE products ADD COLUMN category_id INTEGER REFERENCES categories(id) ON DELETE SET NULL"
+            )
 
     if statements:
         with bind.begin() as conn:
