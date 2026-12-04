@@ -61,6 +61,7 @@ python main.py
 ```
 
 Interactive Swagger docs will be available at `http://127.0.0.1:8000/docs`.
+Browser Admin Panel will be available at `http://127.0.0.1:8000/admin` (default seeded admin from `.env`: `admin@ecommerce.com` / `Admin@123456`).
 
 ## Authentication Endpoints (`/api/v1/auth`)
 

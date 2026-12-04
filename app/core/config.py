@@ -29,7 +29,12 @@ class Settings(BaseSettings):
     SMTP_PORT: int = 587
     SMTP_USER: str = ""
     SMTP_PASSWORD: str = ""
-    SMTP_FROM_EMAIL: str = "noreply@ecommerce.local"
+    SMTP_FROM_EMAIL: str = "noreply@ecommerce.com"
+
+    # Initial Admin Seed
+    FIRST_ADMIN_EMAIL: str = "admin2@ecommerce.com"
+    FIRST_ADMIN_PASSWORD: str = "Admin@123456"
+    FIRST_ADMIN_NAME: str = "Super Admin"
 
     model_config = SettingsConfigDict(
         env_file=".env",
