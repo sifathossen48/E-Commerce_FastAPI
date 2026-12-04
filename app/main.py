@@ -2,7 +2,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Response
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy.orm import Session
 
@@ -37,6 +37,25 @@ Path("uploads/products").mkdir(parents=True, exist_ok=True)
 app.mount("/uploads", StaticFiles(directory="uploads"), name="uploads")
 app.include_router(admin_panel_router)
 app.include_router(api_router, prefix="/api/v1")
+
+
+@app.get("/", tags=["Health"])
+def root() -> dict[str, bool | int | str]:
+    """API root endpoint with quick navigation links."""
+    return {
+        "success": True,
+        "status_code": 200,
+        "message": f"Welcome to {settings.APP_NAME}.",
+        "docs": "/docs",
+        "admin": "/admin",
+        "health": "/health",
+    }
+
+
+@app.get("/favicon.ico", include_in_schema=False)
+def favicon() -> Response:
+    """Return empty 204 response for browser favicon requests."""
+    return Response(status_code=204)
 
 
 @app.get("/health", tags=["Health"])

@@ -5,7 +5,17 @@ from app.core.security import create_refresh_token
 from app.models.user import User
 
 
-def test_health_check(client: TestClient) -> None:
+def test_root_and_health_check(client: TestClient) -> None:
+    root_resp = client.get("/")
+    assert root_resp.status_code == 200
+    assert root_resp.json()["success"] is True
+    assert root_resp.json()["status_code"] == 200
+    assert root_resp.json()["docs"] == "/docs"
+    assert root_resp.json()["admin"] == "/admin"
+
+    fav_resp = client.get("/favicon.ico")
+    assert fav_resp.status_code == 204
+
     response = client.get("/health")
     assert response.status_code == 200
     assert response.json() == {
