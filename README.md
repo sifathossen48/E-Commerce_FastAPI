@@ -127,3 +127,9 @@ docker compose exec api python -m app.core.seed
 docker compose down
 ```
 
+## CI Pipeline (GitHub Actions)
+
+CI workflow is configured in `.github/workflows/ci.yml`:
+
+- **CI** (`.github/workflows/ci.yml`): Runs on every `push` and `pull_request` to `main` / `develop` — compiles Python sources, runs `pytest -v`, builds the Docker image, and smoke-tests `/health`.
+
